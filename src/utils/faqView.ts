@@ -16,14 +16,43 @@ const TOKYO = new Intl.DateTimeFormat('ja-JP', {
   hourCycle: 'h23',
 })
 
+function tokyoParts(iso: string): Record<string, string> {
+  return Object.fromEntries(TOKYO.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
+}
+
 // 「2026/11/14 10:30」, in Tokyo time wherever the server or the browser runs.
 export function formatDateTime(iso: string): string {
-  const part = Object.fromEntries(TOKYO.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
+  const part = tokyoParts(iso)
   return `${part.year}/${part.month}/${part.day} ${part.hour}:${part.minute}`
+}
+
+// 「2026/11/14」, the day in Tokyo.
+export function formatDate(iso: string): string {
+  const part = tokyoParts(iso)
+  return `${part.year}/${part.month}/${part.day}`
 }
 
 export function pageCount(total: number, perPage: number): number {
   return Math.max(1, Math.ceil(total / perPage))
+}
+
+// 「666 件中 1–50 件を表示」, or the total alone when the page has no rows.
+export function rangeText(total: number, page: number, perPage: number): string {
+  const from = (page - 1) * perPage + 1
+  if (total === 0 || from > total) return `${total} 件`
+  return `${total} 件中 ${from}–${Math.min(page * perPage, total)} 件を表示`
+}
+
+// An older version beside the current one; nothing for the current one itself or an unknown one.
+export function comparePair<V extends { version: number }>(
+  versions: V[],
+  current: number,
+  chosen: number,
+): { older: V; latest: V } | null {
+  if (chosen === current) return null
+  const older = versions.find((v) => v.version === chosen)
+  const latest = versions.find((v) => v.version === current)
+  return older && latest ? { older, latest } : null
 }
 
 export interface DepartmentOption {
