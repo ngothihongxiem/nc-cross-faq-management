@@ -12,22 +12,24 @@ defineProps<{ state: FaqState }>()
 <style scoped>
 .sb {
   display: inline-block;
-  padding: 1px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 6px;
   font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .sb--published {
-  border-color: transparent;
   background: var(--accent-wash);
   color: var(--accent-ink);
 }
 
+.sb--draft {
+  background: var(--warn-wash);
+  color: var(--warn);
+}
+
 .sb--retired {
-  border-color: transparent;
   background: var(--danger-wash);
   color: var(--danger);
 }

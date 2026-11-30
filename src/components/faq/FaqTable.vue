@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { FaqState } from '#shared/utils/listQuery'
+import type { FaqState, ListQuery } from '#shared/utils/listQuery'
 import StateBadge from '~/components/faq/StateBadge.vue'
-import { formatDateTime } from '~/utils/faqView'
+import { formatDate } from '~/utils/faqView'
+import { faqLink } from '~/utils/workspace'
 
 export interface FaqRow {
   id: string
@@ -9,10 +10,11 @@ export interface FaqRow {
   category: string
   question: string
   state: FaqState
+  version: number
   updated_at: string
 }
 
-defineProps<{ items: FaqRow[] }>()
+defineProps<{ items: FaqRow[]; query: ListQuery; selectedId?: string }>()
 </script>
 
 <template>
@@ -20,24 +22,28 @@ defineProps<{ items: FaqRow[] }>()
     <table class="ft">
       <thead>
         <tr>
-          <th>ID</th>
-          <th>部署</th>
-          <th>カテゴリ</th>
-          <th>質問</th>
+          <th>質問・ID</th>
+          <th>部署 / カテゴリ</th>
           <th>状態</th>
-          <th>更新日</th>
+          <th>版</th>
+          <th>最終更新</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in items" :key="item.id">
-          <td class="ft-id">
-            <NuxtLink :to="`/faqs/${encodeURIComponent(item.id)}`">{{ item.id }}</NuxtLink>
+        <tr v-for="item in items" :key="item.id" :class="{ 'ft-selected': item.id === selectedId }">
+          <td class="ft-question">
+            <NuxtLink :to="faqLink(item.id, query)" :aria-current="item.id === selectedId ? 'true' : undefined">
+              {{ item.question }}
+            </NuxtLink>
+            <small class="ft-id">{{ item.id }}</small>
           </td>
-          <td class="ft-nowrap">{{ item.department.name }}</td>
-          <td>{{ item.category }}</td>
-          <td class="ft-question">{{ item.question }}</td>
+          <td class="ft-department">
+            {{ item.department.name }}
+            <small>{{ item.category }}</small>
+          </td>
           <td><StateBadge :state="item.state" /></td>
-          <td class="ft-nowrap ft-muted">{{ formatDateTime(item.updated_at) }}</td>
+          <td class="ft-nowrap">v{{ item.version }}</td>
+          <td class="ft-nowrap ft-muted">{{ formatDate(item.updated_at) }}</td>
         </tr>
       </tbody>
     </table>
@@ -47,27 +53,27 @@ defineProps<{ items: FaqRow[] }>()
 <style scoped>
 .ft-wrap {
   overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
 }
 
 .ft {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   font-size: 14px;
 }
 
 .ft th,
 .ft td {
-  padding: 8px 12px;
+  padding: 11px 10px;
   border-bottom: 1px solid var(--line);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .ft th {
+  background: var(--soft);
   color: var(--muted);
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -76,14 +82,42 @@ defineProps<{ items: FaqRow[] }>()
   border-bottom: 0;
 }
 
-.ft-id a {
-  color: var(--accent-ink);
-  font-weight: 700;
-  white-space: nowrap;
+.ft td small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .ft-question {
-  min-width: 280px;
+  min-width: 240px;
+}
+
+.ft-question a {
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ft-question a:hover {
+  text-decoration: underline;
+}
+
+.ft td .ft-id {
+  font-family: var(--font-mono);
+}
+
+.ft-department {
+  min-width: 120px;
+}
+
+.ft-selected td {
+  background: var(--accent-wash);
+}
+
+.ft-selected td:first-child {
+  box-shadow: inset 3px 0 var(--accent);
 }
 
 .ft-nowrap {

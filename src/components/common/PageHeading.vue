@@ -1,10 +1,11 @@
 <script setup lang="ts">
-defineProps<{ title: string }>()
+defineProps<{ title: string; lead?: string }>()
 </script>
 
 <template>
   <div class="ph">
     <h1 class="ph-title">{{ title }}</h1>
+    <p v-if="lead" class="ph-lead">{{ lead }}</p>
     <slot />
   </div>
 </template>
@@ -15,8 +16,14 @@ defineProps<{ title: string }>()
 }
 
 .ph-title {
-  margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ph-lead {
+  margin: 6px 0 0;
+  color: var(--muted);
 }
 </style>

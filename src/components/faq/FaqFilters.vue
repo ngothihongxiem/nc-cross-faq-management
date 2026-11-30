@@ -30,6 +30,14 @@ function chooseDepartment(code: string) {
   category.value = ''
 }
 
+function clear() {
+  q.value = ''
+  department.value = ''
+  category.value = ''
+  state.value = ''
+  emit('search', {})
+}
+
 function submit() {
   emit('search', {
     q: q.value.trim() || undefined,
@@ -60,7 +68,8 @@ function submit() {
       <option value="">すべての状態</option>
       <option v-for="s in FAQ_STATES" :key="s" :value="s">{{ stateLabel(s) }}</option>
     </select>
-    <button type="submit" class="ff-submit">検索</button>
+    <button type="submit" class="ff-button ff-button--primary">検索</button>
+    <button type="button" class="ff-button" @click="clear">クリア</button>
   </form>
 </template>
 
@@ -69,40 +78,61 @@ function submit() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+  padding: 0 14px 14px;
+  border-bottom: 1px solid var(--line);
 }
 
 .ff-q {
-  flex: 1 1 240px;
+  flex: 1 1 220px;
 }
 
 .ff-q,
 .ff-select {
   min-width: 0;
+  min-height: 36px;
   padding: 6px 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--card);
   color: var(--ink);
   font: inherit;
+  box-sizing: border-box;
+}
+
+.ff-select {
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 
 .ff-select:disabled {
   color: var(--muted);
 }
 
-.ff-submit {
-  padding: 6px 16px;
-  border: 0;
+.ff-button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--button);
-  color: var(--on-button);
+  background: var(--card);
+  color: var(--ink);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
-.ff-submit:hover {
+.ff-button:hover {
+  background: var(--accent-wash);
+}
+
+.ff-button--primary,
+.ff-button--primary:hover {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-button);
+}
+
+.ff-button--primary:hover {
+  border-color: var(--button-hover);
   background: var(--button-hover);
 }
 </style>

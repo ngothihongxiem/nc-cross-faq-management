@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
-import AppHeader from '~/components/layout/AppHeader.vue'
 import { errorText } from '~/utils/errorPage'
 import { pageTitle } from '~/utils/pageTitle'
 
@@ -17,24 +16,19 @@ function backToFaqs() {
 </script>
 
 <template>
-  <div class="ep">
-    <AppHeader />
-    <main class="ep-main">
+  <NuxtLayout>
+    <div class="ep">
       <p class="ep-code">{{ error.statusCode }}</p>
       <h1 class="ep-title">{{ text.title }}</h1>
       <p class="ep-lead">{{ text.lead }}</p>
       <button type="button" class="ep-back" @click="backToFaqs">FAQ へ戻る</button>
-    </main>
-  </div>
+    </div>
+  </NuxtLayout>
 </template>
 
 <style scoped>
 .ep {
-  min-height: 100vh;
-}
-
-.ep-main {
-  padding: 48px var(--gutter);
+  padding: 24px 0;
 }
 
 .ep-code {
@@ -45,7 +39,8 @@ function backToFaqs() {
 
 .ep-title {
   margin: 4px 0 8px;
-  font-size: 22px;
+  font-size: 28px;
+  font-weight: 800;
 }
 
 .ep-lead {
