@@ -5,10 +5,15 @@ allowBuilds:
   esbuild: false
 
 overrides:
-  # Security: glob (GHSA-3g3m-2fjr-6pw4) and minimatch (GHSA-g3hv-75wg-m249) are fixed only on new
-  # majors, which no parent asks for yet.
-  'glob@<14.0.2': 14.0.3
-  'minimatch@<11.0.1': 11.0.3
+  # Security: glob (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c) and minimatch (GHSA-g3hv-75wg-m249,
+  # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4) are fixed only on new majors,
+  # which no parent asks for yet.
+  'glob@<14.0.6': 14.0.7
+  'minimatch@<11.0.8': 11.0.10
+  # Security: tar is fixed only on 8 (GHSA-ffhw-4r4q-5cwv and 18 more), and @mapbox/node-pre-gyp
+  # asks for ^7.4.0. It loads tar only in its install and package commands; @vercel/nft, which
+  # pulls it in through nitropack, uses only its binary locator. Drop this once it asks for ^8.
+  'tar@<8.0.2': 8.0.5
 
 # deepmerge has no fixed release (GHSA-gcqx-w48m-w2h4, via nitropack's @rollup/plugin-node-resolve):
 # the patch drops "__proto__" keys. Drop the patch and its ignore when a release fixes it.
@@ -18,3 +23,6 @@ patchedDependencies:
 auditConfig:
   ignoreGhsas:
     - GHSA-gcqx-w48m-w2h4 # deepmerge 4.3.1, patched above
+
+minimumReleaseAgeExclude:
+  - tar@8.0.5
