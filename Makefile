@@ -1,9 +1,11 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev build preview test check lint audit api-types
+.PHONY: help install dev build preview test check lint audit api-types image image-run
+
+IMAGE ?= nc-cross-faq-management:local
 
 help: ## List the targets
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-11s %s\n", $$1, $$2}'
 
 install: ## Install the dependencies
 	pnpm install
@@ -31,3 +33,10 @@ audit: ## Check the locked dependencies for known vulnerabilities
 
 api-types: ## Regenerate server/types/backend.d.ts from the local backend (make api there)
 	pnpm api:types
+
+image: ## Build the Cloud Run image (linux/amd64) → $(IMAGE)
+	docker build --platform linux/amd64 -t $(IMAGE) .
+
+image-run: ## Run that image → http://localhost:8200 (backend at host's 8100)
+	docker run --rm --platform linux/amd64 -p 8200:8080 \
+		-e NUXT_BACKEND_URL=http://host.docker.internal:8100 $(IMAGE)

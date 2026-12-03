@@ -30,8 +30,52 @@ call the backend, never the browser.
 | `make audit` | Check the locked dependencies for known vulnerabilities |
 | `make api-types` | Regenerate `server/types/backend.d.ts` from the running local backend |
 
+| `make image` | Build the Cloud Run image (`linux/amd64`), `IMAGE=…` to name it |
+| `make image-run` | Run that image on port 8200, against the backend on the host's 8100 |
+
 To add or upgrade a package: change only the lock (`pnpm add --lockfile-only …`), `make audit`,
 then `make install`.
+
+## Deploy to Cloud Run
+
+The `Dockerfile` builds the app with the pinned Node and pnpm and serves `.output/` with Node on
+`PORT` (8080), as the `node` user; the image holds no `node_modules`. The only setting is
+`NUXT_BACKEND_URL`, the backend's Cloud Run URL. The service sits behind IAP, which is its
+sign-in.
+
+**Not yet:** the FAQ screens read the backend's admin API, which the backend refuses to serve on
+Cloud Run until it checks its callers (BE-5 in the roadmap). Until then the app opens and its
+sample screens show, but the FAQ screens show an error.
+
+Deployed by the owner, in the backend's project and region (`asia-northeast1`). `make audit`
+first; replace `PROJECT`, `PROJECT_NUMBER`, `REPO`, `TAG`, `BACKEND_URL` and `GROUP`:
+
+```bash
+# Once: the app's own service account, with no roles
+gcloud iam service-accounts create faq-management --display-name "nc-cross-faq-management"
+
+# Build and push (or: gcloud builds submit --tag …)
+make image IMAGE=asia-northeast1-docker.pkg.dev/PROJECT/REPO/nc-cross-faq-management:TAG
+docker push asia-northeast1-docker.pkg.dev/PROJECT/REPO/nc-cross-faq-management:TAG
+
+# Deploy behind IAP
+gcloud run deploy nc-cross-faq-management \
+  --image asia-northeast1-docker.pkg.dev/PROJECT/REPO/nc-cross-faq-management:TAG \
+  --region asia-northeast1 \
+  --service-account faq-management@PROJECT.iam.gserviceaccount.com \
+  --no-allow-unauthenticated --iap \
+  --set-env-vars NUXT_BACKEND_URL=BACKEND_URL
+
+# Once: IAP may call the service, and who may open the app
+gcloud run services add-iam-policy-binding nc-cross-faq-management --region asia-northeast1 \
+  --member serviceAccount:service-PROJECT_NUMBER@gcp-sa-iap.iam.gserviceaccount.com \
+  --role roles/run.invoker
+gcloud iap web add-iam-policy-binding --resource-type cloud-run \
+  --service nc-cross-faq-management --region asia-northeast1 \
+  --member group:GROUP --role roles/iap.httpsResourceAccessor
+```
+
+If the backend's IAP was set up another way (a load balancer), set this one up the same way.
 
 ## Layout of `src/`
 
