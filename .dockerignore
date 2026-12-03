@@ -1,0 +1,15 @@
+.git
+node_modules
+.nuxt
+.output
+.data
+dist
+.superpowers
+.DS_Store
+.env
+.env.*
+**/*.test.ts
+vitest.config.ts
+.oxlintrc.json
+Dockerfile
+.dockerignore
