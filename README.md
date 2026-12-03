@@ -39,16 +39,22 @@ then `make install`.
 ## Deploy to Cloud Run
 
 The `Dockerfile` builds the app with the pinned Node and pnpm and serves `.output/` with Node on
-`PORT` (8080), as the `node` user; the image holds no `node_modules`. The only setting is
-`NUXT_BACKEND_URL`, the backend's Cloud Run URL. The service sits behind IAP, which is its
-sign-in.
+`PORT` (8080), as the `node` user; the image holds no `node_modules`. The service sits behind
+IAP, which is its sign-in.
 
-**Not yet:** the FAQ screens read the backend's admin API, which the backend refuses to serve on
-Cloud Run until it checks its callers (BE-5 in the roadmap). Until then the app opens and its
-sample screens show, but the FAQ screens show an error.
+| Setting | Is |
+|---|---|
+| `NUXT_BACKEND_URL` | The backend's Cloud Run URL |
+| `NUXT_BACKEND_AUDIENCE` | An OAuth client id on the backend IAP's programmatic-access allowlist, e.g. the extension's, which is already there (IAP's own Google-managed client does not work). With it, every backend call carries the app's ID token (from Cloud Run's metadata server, reused for 50 minutes) and forwards the user's IAP assertion as `x-faq-user-assertion`. Empty locally: neither is sent |
+
+The backend must itself be behind IAP; it needs `FAQ_ADMIN_API=on` and
+`FAQ_MANAGEMENT_SERVICE_ACCOUNT` set to this app's service account, and then lets the admin API
+answer only that account, for a signed-in user. Without IAP in front of the backend, every admin
+call is refused (`403`).
 
 Deployed by the owner, in the backend's project and region (`asia-northeast1`). `make audit`
-first; replace `PROJECT`, `PROJECT_NUMBER`, `REPO`, `TAG`, `BACKEND_URL` and `GROUP`:
+first; replace `PROJECT`, `PROJECT_NUMBER`, `REPO`, `TAG`, `BACKEND_URL`, `BACKEND_SERVICE`,
+`CLIENT_ID` and `GROUP`:
 
 ```bash
 # Once: the app's own service account, with no roles
@@ -64,7 +70,7 @@ gcloud run deploy nc-cross-faq-management \
   --region asia-northeast1 \
   --service-account faq-management@PROJECT.iam.gserviceaccount.com \
   --no-allow-unauthenticated --iap \
-  --set-env-vars NUXT_BACKEND_URL=BACKEND_URL
+  --set-env-vars NUXT_BACKEND_URL=BACKEND_URL,NUXT_BACKEND_AUDIENCE=CLIENT_ID
 
 # Once: IAP may call the service, and who may open the app
 gcloud run services add-iam-policy-binding nc-cross-faq-management --region asia-northeast1 \
@@ -73,9 +79,28 @@ gcloud run services add-iam-policy-binding nc-cross-faq-management --region asia
 gcloud iap web add-iam-policy-binding --resource-type cloud-run \
   --service nc-cross-faq-management --region asia-northeast1 \
   --member group:GROUP --role roles/iap.httpsResourceAccessor
+
+# Once: the app may pass the backend's IAP, and the backend trusts it
+gcloud iap web add-iam-policy-binding --resource-type cloud-run \
+  --service BACKEND_SERVICE --region asia-northeast1 \
+  --member serviceAccount:faq-management@PROJECT.iam.gserviceaccount.com \
+  --role roles/iap.httpsResourceAccessor
+gcloud run services update BACKEND_SERVICE --region asia-northeast1 \
+  --update-env-vars FAQ_ADMIN_API=on,FAQ_MANAGEMENT_SERVICE_ACCOUNT=faq-management@PROJECT.iam.gserviceaccount.com
 ```
 
 If the backend's IAP was set up another way (a load balancer), set this one up the same way.
+
+After the first deploy, open the FAQ list. If it shows an error, the app's log says
+`backend refused the call` with the status, or `ID token failed` when the app could not get its
+token. Both IAP and the backend can refuse; the backend's log says `admin API refused reason=…`
+or `admin API not signed in reason=…` only when it was the backend:
+
+- `403` from IAP: the binding for `faq-management` on the backend is missing.
+- `403` from the backend: `FAQ_MANAGEMENT_SERVICE_ACCOUNT` is not this app's account.
+- `401` from IAP: `NUXT_BACKEND_AUDIENCE` is not on the backend IAP's allowlist.
+- `401` from the backend: the user's assertion did not arrive (IAP did not pass
+  `x-faq-user-assertion` through).
 
 ## Layout of `src/`
 

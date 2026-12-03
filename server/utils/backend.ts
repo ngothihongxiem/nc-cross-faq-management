@@ -1,15 +1,28 @@
+import type { H3Event } from 'h3'
+import { IAP_HEADER, backendHeaders, cachedIdTokens, metadataIdToken } from './backendAuth'
 import { backendError, statusOf } from './backendError'
 
-// Calls the backend's admin API; a failure becomes an error the app's pages understand.
+const idToken = cachedIdTokens(metadataIdToken)
+
+// Calls the backend's admin API for this request's user; a failure becomes an error the app's
+// pages understand.
 export async function fromBackend<T>(
-  backendUrl: string,
+  event: H3Event,
   path: string,
   query?: Record<string, string>,
 ): Promise<T> {
+  const { backendUrl, backendAudience } = useRuntimeConfig(event)
   try {
+    const headers = await backendHeaders(
+      backendAudience,
+      getRequestHeader(event, IAP_HEADER),
+      idToken,
+    )
     // Typed by the backend's own schema (types/backend.d.ts), not Nitro's routes.
-    return (await $fetch(path, { baseURL: backendUrl, query })) as T
+    return (await $fetch(path, { baseURL: backendUrl, query, headers })) as T
   } catch (error) {
-    throw createError(backendError(statusOf(error)))
+    const status = statusOf(error)
+    if (status === 401 || status === 403) console.warn('backend refused the call', status)
+    throw createError(backendError(status))
   }
 }
