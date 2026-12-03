@@ -25,6 +25,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Server only: the browser never calls the backend. NUXT_BACKEND_URL overrides it.
     backendUrl: 'http://localhost:8100',
+    // On Cloud Run, NUXT_BACKEND_AUDIENCE: the OAuth client id the backend's IAP accepts for the
+    // app's ID token. Empty locally: no token, no forwarded user.
+    backendAudience: '',
   },
 
   typescript: {

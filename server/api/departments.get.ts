@@ -3,7 +3,7 @@ import { fromBackend } from '../utils/backend'
 
 export default defineEventHandler((event) =>
   fromBackend<components['schemas']['DepartmentItem'][]>(
-    useRuntimeConfig(event).backendUrl,
+    event,
     '/admin/v1/departments',
   ),
 )
