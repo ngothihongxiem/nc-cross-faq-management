@@ -66,6 +66,12 @@ Then deploy with `--set-secrets=/opt/neo/cross-faq/secrets/env=management-env:la
 mounted elsewhere, also set `DOTENV_PATH` to that file. When the app gets no answer from the
 backend, its log says `backend unreachable` with the host it called.
 
+**Who opens the app:** behind IAP, each page and `/api` request is logged as
+`access <email> <method> <path>` (IAP's `x-goog-authenticated-user-email`; never the query or a
+static file; nothing locally). A page opened in the browser logs itself and the `/api` calls it
+makes. To read them:
+`gcloud logging read 'resource.labels.service_name="SERVICE" AND textPayload:"access "' --freshness 1d`.
+
 The backend must itself be behind IAP; it needs `FAQ_ADMIN_API=on` and
 `FAQ_MANAGEMENT_SERVICE_ACCOUNT` set to this app's service account, and then lets the admin API
 answer only that account, for a signed-in user. Without IAP in front of the backend, every admin
