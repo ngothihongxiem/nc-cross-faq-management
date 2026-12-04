@@ -17,3 +17,12 @@ export function statusOf(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null || !('statusCode' in error)) return undefined
   return typeof error.statusCode === 'number' ? error.statusCode : undefined
 }
+
+// Where the app calls the backend, for its log: the host only.
+export function backendHost(backendUrl: string): string {
+  try {
+    return new URL(backendUrl).host || '(not a URL)'
+  } catch {
+    return '(not a URL)'
+  }
+}

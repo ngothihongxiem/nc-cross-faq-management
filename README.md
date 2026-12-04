@@ -45,7 +45,26 @@ IAP, which is its sign-in.
 | Setting | Is |
 |---|---|
 | `NUXT_BACKEND_URL` | The backend's Cloud Run URL |
-| `NUXT_BACKEND_AUDIENCE` | An OAuth client id on the backend IAP's programmatic-access allowlist, e.g. the extension's, which is already there (IAP's own Google-managed client does not work). With it, every backend call carries the app's ID token (from Cloud Run's metadata server, reused for 50 minutes) and forwards the user's IAP assertion as `x-faq-user-assertion`. Empty locally: neither is sent |
+| `NUXT_BACKEND_AUDIENCE` | An OAuth client id on the backend IAP's programmatic-access allowlist: the app's own client, or the extension's, which is already there (IAP's own Google-managed client does not work). With it, every backend call carries the app's ID token (from Cloud Run's metadata server, reused for 50 minutes) and forwards the user's IAP assertion as `x-faq-user-assertion`. Empty locally: neither is sent |
+| `DOTENV_PATH` | A `.env` file (`KEY=value` lines) Node loads at start; it must exist. Unset: `/opt/neo/cross-faq/secrets/env`, read if it is there, so a Secret Manager secret mounted there needs no other setting. A variable set on the service wins over the file |
+
+On Cloud Run the app stops at start, naming what is missing and the file it read, when
+`NUXT_BACKEND_URL` or `NUXT_BACKEND_AUDIENCE` is not set. The settings can live in one secret,
+mounted as the default file:
+
+```bash
+# Once: the file holds the two NUXT_ settings as KEY=value lines (not YAML)
+gcloud secrets create management-env \
+  --data-file "$NEO_ENV/cross-faq/ENV/management/management_env"
+gcloud secrets add-iam-policy-binding management-env \
+  --member serviceAccount:faq-management@PROJECT.iam.gserviceaccount.com \
+  --role roles/secretmanager.secretAccessor
+# A change later: gcloud secrets versions add management-env --data-file …, then a new revision
+```
+
+Then deploy with `--set-secrets=/opt/neo/cross-faq/secrets/env=management-env:latest` (below);
+mounted elsewhere, also set `DOTENV_PATH` to that file. When the app gets no answer from the
+backend, its log says `backend unreachable` with the host it called.
 
 The backend must itself be behind IAP; it needs `FAQ_ADMIN_API=on` and
 `FAQ_MANAGEMENT_SERVICE_ACCOUNT` set to this app's service account, and then lets the admin API
@@ -70,7 +89,7 @@ gcloud run deploy nc-cross-faq-management \
   --region asia-northeast1 \
   --service-account faq-management@PROJECT.iam.gserviceaccount.com \
   --no-allow-unauthenticated --iap \
-  --set-env-vars NUXT_BACKEND_URL=BACKEND_URL,NUXT_BACKEND_AUDIENCE=CLIENT_ID
+  --set-secrets=/opt/neo/cross-faq/secrets/env=management-env:latest
 
 # Once: IAP may call the service, and who may open the app
 gcloud run services add-iam-policy-binding nc-cross-faq-management --region asia-northeast1 \
